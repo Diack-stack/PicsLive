@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbService } from "@/lib/db";
+import { supabaseDbService } from "@/lib/supabaseDb";
 import { getFaceEngine } from "@/lib/engine";
 import { formatWhatsAppToE164 } from "@/lib/utils";
 import QRCode from "qrcode";
@@ -34,12 +34,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const event = dbService.getEvent(evenementId);
+    const event = await supabaseDbService.getEvent(evenementId);
     const engine = getFaceEngine();
     const whatsappE164 = formatWhatsAppToE164(whatsapp);
 
     // 1. Enregistrement ou mise à jour du Contact
-    const contact = dbService.createOrUpdateContact({
+    const contact = await supabaseDbService.createOrUpdateContact({
       nom: nom.trim(),
       whatsappE164,
       email: email ? email.trim() : undefined,
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     const matchedPhotoIds = searchResult.matches.map((m) => m.photoId);
 
     // 3. Création de la Participation et du jeton de galerie autonome (stateless Vercel)
-    const { participation, jetonGalerie } = dbService.createParticipation({
+    const { participation, jetonGalerie } = await supabaseDbService.createParticipation({
       contactId: contact.id,
       evenementId: event.id,
       nom: nom.trim(),
@@ -87,11 +87,11 @@ export async function POST(request: Request) {
       });
     }
 
-    dbService.recordConsents(participation.id, consentsToRecord);
+    await supabaseDbService.recordConsents(participation.id, consentsToRecord);
 
     // 5. Association des photos trouvées à la participation
     if (searchResult.matches.length > 0) {
-      dbService.associatePhotos(
+      await supabaseDbService.associatePhotos(
         participation.id,
         searchResult.matches.map((m) => ({
           photoId: m.photoId,

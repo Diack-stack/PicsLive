@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { dbService } from "@/lib/db";
+import { supabaseDbService } from "@/lib/supabaseDb";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get("code") || process.env.NEXT_PUBLIC_DEFAULT_EVENT_CODE || "GALA-2026";
-    const event = dbService.getEvent(code);
-    const stats = dbService.getStats(event.id);
+    const event = await supabaseDbService.getEvent(code);
+    const stats = await supabaseDbService.getStats(event.id);
 
     return NextResponse.json({
       success: true,

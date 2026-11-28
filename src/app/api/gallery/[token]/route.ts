@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbService } from "@/lib/db";
+import { supabaseDbService } from "@/lib/supabaseDb";
 
 export async function GET(
   _request: Request,
@@ -11,7 +11,7 @@ export async function GET(
       return NextResponse.json({ success: false, error: "Token manquant" }, { status: 400 });
     }
 
-    const data = dbService.getGalleryByToken(token);
+    const data = await supabaseDbService.getGalleryByToken(token);
     if (!data) {
       return NextResponse.json({ success: false, error: "Galerie introuvable ou expirée" }, { status: 404 });
     }
@@ -42,7 +42,7 @@ export async function POST(
     const { action, lienId } = body;
 
     if (action === "remove_photo" && lienId) {
-      const ok = dbService.removePhotoFromParticipation(lienId);
+      const ok = await supabaseDbService.removePhotoFromParticipation(lienId);
       return NextResponse.json({ success: ok });
     }
 

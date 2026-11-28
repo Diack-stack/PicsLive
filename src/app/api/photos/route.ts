@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { dbService } from "@/lib/db";
+import { supabaseDbService } from "@/lib/supabaseDb";
 import { getFaceEngine } from "@/lib/engine";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const evenementId = searchParams.get("evenementId");
-    const photos = dbService.getAllPhotos(evenementId || undefined);
+    const photos = await supabaseDbService.getAllPhotos(evenementId || undefined);
 
     return NextResponse.json({
       success: true,
@@ -28,11 +28,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Photo URL is required" }, { status: 400 });
     }
 
-    const event = dbService.getEvent(evenementId);
+    const event = await supabaseDbService.getEvent(evenementId);
     const engine = getFaceEngine();
 
     // 1. Sauvegarder la photo
-    const newPhoto = dbService.addPhoto({
+    const newPhoto = await supabaseDbService.addPhoto({
       evenementId: event.id,
       photographeNom: photographeNom || "Photographe SFTP",
       url,

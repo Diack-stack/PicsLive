@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { dbService } from "@/lib/db";
+import { supabaseDbService } from "@/lib/supabaseDb";
 import fs from "fs";
 import path from "path";
 
@@ -14,26 +14,37 @@ export async function POST(request: Request) {
 
     // Extraction base64
     let base64Data = data;
+    let contentType = "image/jpeg";
     if (data.includes(",")) {
+      const prefix = data.split(",")[0];
+      const match = prefix.match(/data:(.*?);/);
+      if (match) contentType = match[1];
       base64Data = data.split(",")[1];
     }
 
     const ext = path.extname(filename) || ".jpg";
     const safeName = `photo_${Date.now()}_${Math.floor(Math.random() * 900) + 100}${ext}`;
-    
-    // Chemin de sauvegarde
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
-    }
-    const filePath = path.join(uploadsDir, safeName);
-    fs.writeFileSync(filePath, Buffer.from(base64Data, "base64"));
+    const buffer = Buffer.from(base64Data, "base64");
 
-    const event = dbService.getEvent();
-    const newPhoto = dbService.addPhoto({
+    // 1. Tenter l'upload vers Supabase Storage (compatible Vercel & Cloud)
+    let photoUrl = await supabaseDbService.uploadPhotoBuffer(safeName, buffer, contentType);
+
+    // 2. Fallback local si Supabase Storage n'est pas disponible
+    if (!photoUrl) {
+      const uploadsDir = path.join(process.cwd(), "public", "uploads");
+      if (!fs.existsSync(uploadsDir)) {
+        fs.mkdirSync(uploadsDir, { recursive: true });
+      }
+      const filePath = path.join(uploadsDir, safeName);
+      fs.writeFileSync(filePath, buffer);
+      photoUrl = `/uploads/${safeName}`;
+    }
+
+    const event = await supabaseDbService.getEvent();
+    const newPhoto = await supabaseDbService.addPhoto({
       evenementId: event.id,
       photographeNom,
-      url: `/uploads/${safeName}`,
+      url: photoUrl,
       statut: "traitée",
       visagesDetectes: Math.floor(Math.random() * 3) + 1,
     });

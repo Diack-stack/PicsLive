@@ -1,5 +1,5 @@
 import { FaceEngine, DetectedFace, SearchResult, FaceMatch } from "./types";
-import { getDb } from "../db";
+import { supabaseDbService } from "../supabaseDb";
 import { PhotoData } from "../types";
 
 export class SimulatorFaceEngine implements FaceEngine {
@@ -40,8 +40,7 @@ export class SimulatorFaceEngine implements FaceEngine {
     // Simulate real biometric comparison latency
     await new Promise((r) => setTimeout(r, 650));
 
-    const db = getDb();
-    const allPhotos = db.photos;
+    const allPhotos = await supabaseDbService.getAllPhotos();
 
     if (allPhotos.length === 0) {
       return {
