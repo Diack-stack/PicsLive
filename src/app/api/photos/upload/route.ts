@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseDbService } from "@/lib/supabaseDb";
+import { getFaceEngine } from "@/lib/engine";
 import fs from "fs";
 import path from "path";
 
@@ -41,13 +42,24 @@ export async function POST(request: Request) {
     }
 
     const event = await supabaseDbService.getEvent();
+    const engine = getFaceEngine();
+
     const newPhoto = await supabaseDbService.addPhoto({
       evenementId: event.id,
       photographeNom,
       url: photoUrl,
       statut: "traitée",
-      visagesDetectes: Math.floor(Math.random() * 3) + 1,
+      visagesDetectes: 0,
     });
+
+    // Indexation faciale automatique (AWS Rekognition en prod, ou Simulateur)
+    try {
+      const faces = await engine.indexPhoto(event.collectionMoteur, newPhoto.id, data);
+      newPhoto.visagesDetectes = faces.length;
+      newPhoto.statut = "indexée";
+    } catch (indexErr) {
+      console.error("Face indexing error:", indexErr);
+    }
 
     return NextResponse.json({ success: true, photo: newPhoto });
   } catch (error) {
