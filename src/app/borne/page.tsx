@@ -20,6 +20,7 @@ export default function BornePage() {
   const [autoResetTimer, setAutoResetTimer] = useState(60);
   const [cameraActive, setCameraActive] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [capturedSelfie, setCapturedSelfie] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -75,12 +76,30 @@ export default function BornePage() {
     setCameraActive(false);
   };
 
+  const captureFrameFromVideo = (): string | null => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return null;
+
+    const maxWidth = 800;
+    const scale = Math.min(1, maxWidth / video.videoWidth);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.9);
+  };
+
   const triggerCapture = () => {
     setCountdown(3);
     const countInterval = setInterval(() => {
       setCountdown((c) => {
         if (c === null || c <= 1) {
           clearInterval(countInterval);
+          const photoData = captureFrameFromVideo();
+          setCapturedSelfie(photoData);
           setStep("analyzing");
           setTimeout(() => setStep("details"), 1100);
           return null;
@@ -100,6 +119,7 @@ export default function BornePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          selfieBase64: capturedSelfie || "",
           nom,
           whatsapp,
           isMajeur,
@@ -139,6 +159,7 @@ export default function BornePage() {
   const resetKiosk = () => {
     setNom("");
     setWhatsapp("");
+    setCapturedSelfie(null);
     setRecognitionResult(null);
     setQrCodeDataUrl("");
     setStep("welcome");

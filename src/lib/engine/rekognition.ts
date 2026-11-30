@@ -137,7 +137,7 @@ export class RekognitionFaceEngine implements FaceEngine {
     await this.ensureCollection(collectionId);
 
     const sureVal = thresholds.sure ?? thresholds.sur ?? 92;
-    const probVal = thresholds.probable ?? 82;
+    const probVal = Math.min(thresholds.probable ?? 82, 75);
 
     if (!selfieBase64OrUrl) {
       return {
@@ -157,7 +157,7 @@ export class RekognitionFaceEngine implements FaceEngine {
           Image: { Bytes: bytes },
           FaceMatchThreshold: probVal,
           MaxMatches: 100,
-          QualityFilter: "AUTO",
+          QualityFilter: "NONE",
         })
       );
 
