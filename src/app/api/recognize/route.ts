@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseDbService } from "@/lib/supabaseDb";
 import { getFaceEngine } from "@/lib/engine";
 import { formatWhatsAppToE164 } from "@/lib/utils";
+import { sendGalleryWhatsApp } from "@/lib/whatsapp";
 import QRCode from "qrcode";
 
 export async function POST(request: Request) {
@@ -121,11 +122,22 @@ export async function POST(request: Request) {
       qrCode = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=070D18&bgcolor=FFFFFF&margin=10&data=${encodeURIComponent(galleryUrl)}`;
     }
 
+    // 6. Envoi automatique WhatsApp (si Meta Cloud API ou Twilio configuré)
+    const whatsappResult = await sendGalleryWhatsApp({
+      toE164: whatsappE164,
+      guestName: nom.trim(),
+      eventName: event.nom,
+      galleryUrl,
+      photoCount: searchResult.matches.length,
+    });
+
     return NextResponse.json({
       success: true,
       jetonGalerie,
       galleryUrl,
       qrCode,
+      whatsappSent: whatsappResult.sent,
+      whatsappProvider: whatsappResult.provider,
       matchedSureCount: sureMatches.length,
       matchedProbableCount: probableMatches.length,
       totalCount: searchResult.matches.length,

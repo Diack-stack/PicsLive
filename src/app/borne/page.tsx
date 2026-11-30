@@ -429,7 +429,7 @@ export default function BornePage() {
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold mb-3">
               <Check className="w-3.5 h-3.5" strokeWidth={3} />
               <span>
-                {recognitionResult.totalCount || 2} photos trouvées pour vous
+                {recognitionResult.totalCount ?? 0} photo{(recognitionResult.totalCount ?? 0) > 1 ? "s" : ""} trouvée{(recognitionResult.totalCount ?? 0) > 1 ? "s" : ""} pour vous
               </span>
             </div>
 
@@ -444,16 +444,24 @@ export default function BornePage() {
               )}
             </div>
 
-            <div className="mb-6">
-              <a
-                href={recognitionResult.galleryUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-gold hover:underline"
-              >
-                <span>Ouvrir la galerie directement sur cet écran</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </a>
+            <div className="mb-6 space-y-3">
+              {recognitionResult.whatsappSent && (
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#25D366]/15 text-[#25D366] border border-[#25D366]/30 text-xs font-semibold">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Lien envoyé sur votre WhatsApp !</span>
+                </div>
+              )}
+              <div>
+                <a
+                  href={recognitionResult.galleryUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-gold hover:underline"
+                >
+                  <span>Ouvrir la galerie directement sur cet écran</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
 
             <div className="flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-4">
