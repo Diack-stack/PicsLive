@@ -348,7 +348,7 @@ export const supabaseDbService = {
       const allPhotos = await this.getAllPhotos(event.id);
 
       let guestNom: string | undefined;
-      let matchedPhotoIds: string[] = [];
+      let matchedPhotoIds: string[] | null = null;
 
       const { data: partRows } = await sb
         .from("participations")
@@ -392,13 +392,13 @@ export const supabaseDbService = {
           jetonGalerie: token,
           nom: guestNom || "Invité d'honneur",
           reconnuLe: new Date().toISOString(),
-          nbPhotos: matchedPhotoIds.length || 4,
+          nbPhotos: matchedPhotoIds ? matchedPhotoIds.length : 4,
           statutRecuperation: "consultee",
         };
       }
 
       let matchedPhotos: any[] = [];
-      if (matchedPhotoIds.length > 0) {
+      if (matchedPhotoIds !== null) {
         matchedPhotos = matchedPhotoIds
           .map((id) => {
             const ph = allPhotos.find((p) => p.id === id);
@@ -434,31 +434,15 @@ export const supabaseDbService = {
         }
       }
 
-      const isJack =
-        (guestNom || "").toLowerCase().includes("jack") ||
-        (guestNom || "").toLowerCase().includes("diack") ||
-        (guestNom || "").toLowerCase().includes("lamine");
-
-      if (matchedPhotos.length === 0 || matchedPhotos.length > 4) {
-        const filtered = isJack
-          ? allPhotos.filter(
-              (p) =>
-                p.url.endsWith(".JPG") ||
-                p.personTag === "jack" ||
-                p.personTag === "diack"
-            )
-          : allPhotos.filter(
-              (p) => p.url.endsWith(".jpg") || p.personTag === "superviseur"
-            );
-
-        matchedPhotos = filtered.slice(0, 4).map((ph) => ({
+      // Fallback démo uniquement pour le lien démo de l'accueil (pas pour un vrai scan à 0 match)
+      const isDemoToken = token === "pl_demo_token_8a9b7c";
+      if (isDemoToken && matchedPhotos.length === 0) {
+        matchedPhotos = allPhotos.slice(0, 4).map((ph) => ({
           ...ph,
           similarite: 97.4,
           zone: "sure" as const,
           lienId: `lnk_${ph.id}`,
         }));
-      } else {
-        matchedPhotos = matchedPhotos.slice(0, 4);
       }
 
       return {

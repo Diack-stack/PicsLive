@@ -340,7 +340,7 @@ export const dbService = {
     const event = db.events[0];
 
     let guestNom = participation?.nom || contact?.nom;
-    let matchedPhotoIds: string[] = [];
+    let matchedPhotoIds: string[] | null = null;
 
     // Décodage autonome (résilience 100% sur Vercel serverless multi-conteneurs)
     if (token.startsWith("pl_")) {
@@ -380,7 +380,7 @@ export const dbService = {
     }
 
     let matchedPhotos: any[] = [];
-    if (matchedPhotoIds.length > 0) {
+    if (matchedPhotoIds !== null) {
       matchedPhotos = matchedPhotoIds
         .map((id) => {
           const ph = db.photos.find((p) => p.id === id);
@@ -409,25 +409,13 @@ export const dbService = {
         .filter(Boolean);
     }
 
-    // Si aucune photo n'a pu être résolue ou en cas de divergence, cibler selon la personne
-    const isJack =
-      (guestNom || "").toLowerCase().includes("jack") ||
-      (guestNom || "").toLowerCase().includes("diack") ||
-      (guestNom || "").toLowerCase().includes("lamine");
-
-    if (matchedPhotos.length === 0 || matchedPhotos.length > 4) {
-      const filtered = isJack
-        ? db.photos.filter((p) => p.url.endsWith(".JPG") || p.personTag === "jack" || p.personTag === "diack")
-        : db.photos.filter((p) => p.url.endsWith(".jpg") || p.personTag === "superviseur");
-
-      matchedPhotos = filtered.slice(0, 4).map((ph) => ({
+    if (token === "pl_demo_token_8a9b7c" && matchedPhotos.length === 0) {
+      matchedPhotos = db.photos.slice(0, 4).map((ph) => ({
         ...ph,
         similarite: 97.4,
         zone: "sure" as const,
         lienId: `lnk_${ph.id}`,
       }));
-    } else {
-      matchedPhotos = matchedPhotos.slice(0, 4);
     }
 
     return {
