@@ -37,34 +37,78 @@ export default function AdminPage() {
   const handleFiles = async (files: FileList | File[]) => {
     if (!files || files.length === 0) return;
     setUploading(true);
+    let successCount = 0;
+    let lastError = "";
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      setUploadStatus(`Indexation de ${file.name} (${i + 1}/${files.length})...`);
-      const base64Data = await readFileAsBase64(file);
+      setUploadStatus(`Optimisation et indexation de ${file.name} (${i + 1}/${files.length})...`);
+      try {
+        const base64Data = await compressImageToBase64(file);
 
-      await fetch("/api/photos/upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          data: base64Data,
-          photographeNom: "Canon R6 Mark II (SFTP)",
-        }),
-      });
+        const res = await fetch("/api/photos/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name,
+            data: base64Data,
+            photographeNom: "Régie Studio (Upload)",
+          }),
+        });
+
+        const result = await res.json().catch(() => null);
+        if (res.ok && result?.success) {
+          successCount++;
+        } else {
+          lastError = result?.error || `Erreur serveur (${res.status})`;
+        }
+      } catch (err: any) {
+        lastError = err?.message || "Erreur lors de la lecture du fichier";
+      }
     }
 
-    setUploadStatus("Indexation terminée avec succès !");
-    setTimeout(() => setUploadStatus(null), 2500);
+    if (successCount === files.length) {
+      setUploadStatus(`${successCount} photo(s) indexée(s) avec succès !`);
+    } else if (successCount > 0) {
+      setUploadStatus(`${successCount}/${files.length} uploadée(s). Erreur : ${lastError}`);
+    } else {
+      setUploadStatus(`Échec de l'upload : ${lastError}`);
+    }
+
+    setTimeout(() => setUploadStatus(null), 4000);
     setUploading(false);
     loadData();
   };
 
-  const readFileAsBase64 = (file: File): Promise<string> => {
+  const compressImageToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
       reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(reader.result as string);
+        img.onload = () => {
+          const maxDim = 1600;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return resolve(reader.result as string);
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.src = reader.result as string;
+      };
       reader.readAsDataURL(file);
     });
   };

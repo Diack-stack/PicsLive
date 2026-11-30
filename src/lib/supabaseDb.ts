@@ -151,6 +151,23 @@ export const supabaseDbService = {
     return dbService.addPhoto(photo);
   },
 
+  async updatePhotoIndexStatus(
+    photoId: string,
+    statut: string,
+    visagesDetectes: number
+  ): Promise<void> {
+    const sb = getSupabaseAdmin();
+    if (!sb) return;
+    try {
+      await sb
+        .from("photos")
+        .update({ statut, visages_detectes: visagesDetectes })
+        .eq("id", photoId);
+    } catch (e) {
+      console.error("[Supabase] updatePhotoIndexStatus error:", e);
+    }
+  },
+
   async createOrUpdateContact(data: {
     nom: string;
     whatsappE164: string;

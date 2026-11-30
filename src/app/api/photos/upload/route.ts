@@ -57,6 +57,7 @@ export async function POST(request: Request) {
       const faces = await engine.indexPhoto(event.collectionMoteur, newPhoto.id, data);
       newPhoto.visagesDetectes = faces.length;
       newPhoto.statut = "indexée";
+      await supabaseDbService.updatePhotoIndexStatus(newPhoto.id, "indexée", faces.length);
     } catch (indexErr) {
       console.error("Face indexing error:", indexErr);
     }
